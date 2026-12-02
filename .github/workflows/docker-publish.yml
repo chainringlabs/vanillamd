@@ -14,10 +14,13 @@ jobs:
     name: Supply chain
     permissions:
       contents: read
-    uses: chainringlabs/ci/.github/workflows/supply-chain.yml@8257523ec32ecf78bb71af30090b87d5220ebe84 # v1.4.1
+    uses: chainringlabs/ci/.github/workflows/supply-chain.yml@573af97b88096e33f3a4634e97c89953e51ecc40 # feat/least-privilege (temporary pin for testing)
     with:
       node-version: "26"
-    secrets: inherit
+    # By name: `inherit` would hand the called workflow every secret this
+    # repository can see.
+    secrets:
+      SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
 
   image:
     needs: supply-chain
@@ -27,4 +30,4 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
-    uses: chainringlabs/ci/.github/workflows/docker-publish.yml@8257523ec32ecf78bb71af30090b87d5220ebe84 # v1.4.1
+    uses: chainringlabs/ci/.github/workflows/docker-publish.yml@573af97b88096e33f3a4634e97c89953e51ecc40 # feat/least-privilege (temporary pin for testing)
