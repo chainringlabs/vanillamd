@@ -6,7 +6,7 @@
 
 # ---- Build stage: Chainguard node "dev" variant (npm + shell), paired to the
 # runtime image so the Node major matches (avoids native-ABI skew). ----
-FROM ghcr.io/chainringlabs/base/node-dev:aged@sha256:143ae6905f20fbc2bebf2af36a15498944a53f8473d18bee55bd1dc65e79375a AS build
+FROM ghcr.io/chainringlabs/base/node-dev:aged@sha256:93392e072927d7aa481d63dea2c8cafb33363806b5f4eee119d589483250b1f6 AS build
 USER root
 WORKDIR /app
 
@@ -24,7 +24,7 @@ RUN npm run build && npm prune --omit=dev
 RUN mkdir -p /data-empty
 
 # ---- Runtime stage: hardened, distroless, non-root (uid 65532) ----
-FROM ghcr.io/chainringlabs/base/node:aged@sha256:0f518d4688fef60228758d34d779aad41f26cc67c96c2f40a729588145d26dca AS runtime
+FROM ghcr.io/chainringlabs/base/node:aged@sha256:e928b3bf38b886c2e9db6e31e592372f26b29a15558c259dc57d94b8fce06d0b AS runtime
 ENV NODE_ENV=production \
     DATA_DIR=/data \
     PORT=8080 \
