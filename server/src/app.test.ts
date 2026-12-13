@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.js";
 import type { Config } from "./config.js";
 import { loadConfig, parseTrustProxy } from "./config.js";
+import { parseAllowedHosts } from "./hosts.js";
 
 let app: FastifyInstance;
 let dataDir: string;
@@ -26,6 +27,7 @@ function baseConfig(dir: string): Config {
 		maxTotalBytes: 1024 * 1024 * 1024,
 		maxEntries: 10_000,
 		trustProxy: false,
+		allowedHosts: parseAllowedHosts(undefined),
 	};
 }
 
@@ -312,6 +314,94 @@ describe("HTTP API", () => {
 		} finally {
 			await small.close();
 			await rm(smallDir, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("host allowlist", () => {
+	it("refuses a request addressed to a hostname that is not ours", async () => {
+		const read = await app.inject({
+			method: "GET",
+			url: "/api/tree",
+			headers: { host: "attacker.example:8080" },
+		});
+		expect(read.statusCode).toBe(403);
+
+		const write = await app.inject({
+			method: "PUT",
+			url: "/api/note",
+			headers: { host: "attacker.example:8080" },
+			payload: { path: "planted.md", content: "x" },
+		});
+		expect(write.statusCode).toBe(403);
+		const tree = await app.inject({ method: "GET", url: "/api/tree" });
+		expect(tree.json()).toEqual({ tree: [] });
+	});
+
+	it("refuses it on unknown routes too", async () => {
+		const res = await app.inject({
+			method: "POST",
+			url: "/no/such/route",
+			headers: { host: "attacker.example" },
+		});
+		expect(res.statusCode).toBe(403);
+	});
+
+	it("refuses a request that a page on another host sent", async () => {
+		const res = await app.inject({
+			method: "DELETE",
+			url: "/api/note?path=a.md",
+			headers: { host: "localhost:8080", origin: "https://attacker.example" },
+		});
+		expect(res.statusCode).toBe(403);
+	});
+
+	it("serves loopback names, and a configured hostname with its origin", async () => {
+		for (const host of ["localhost:8080", "127.0.0.1:8080", "[::1]:8080"]) {
+			const res = await app.inject({
+				method: "GET",
+				url: "/api/health",
+				headers: { host },
+			});
+			expect(res.statusCode).toBe(200);
+		}
+
+		const dir = await mkdtemp(join(tmpdir(), "vanillamd-hosts-"));
+		const proxied = await buildApp({
+			...baseConfig(dir),
+			allowedHosts: parseAllowedHosts("notes.example.com"),
+		});
+		try {
+			const res = await proxied.inject({
+				method: "POST",
+				url: "/api/note",
+				headers: {
+					host: "notes.example.com",
+					origin: "https://notes.example.com",
+				},
+				payload: { path: "a.md" },
+			});
+			expect(res.statusCode).toBe(201);
+		} finally {
+			await proxied.close();
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	it("reads ALLOWED_HOSTS, and allows only loopback names without it", () => {
+		const previous = process.env.ALLOWED_HOSTS;
+		try {
+			delete process.env.ALLOWED_HOSTS;
+			expect(loadConfig().allowedHosts).toEqual([
+				"localhost",
+				"127.0.0.1",
+				"[::1]",
+			]);
+			process.env.ALLOWED_HOSTS = "notes.example.com";
+			expect(loadConfig().allowedHosts).toContain("notes.example.com");
+		} finally {
+			if (previous === undefined) delete process.env.ALLOWED_HOSTS;
+			else process.env.ALLOWED_HOSTS = previous;
 		}
 	});
 });

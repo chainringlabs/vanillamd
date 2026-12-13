@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { parseAllowedHosts } from "./hosts.js";
 
 /** Runtime configuration, read once from the environment at startup. */
 export interface Config {
@@ -33,6 +34,12 @@ export interface Config {
 	 * logs, so trusting any peer makes it attacker-chosen.
 	 */
 	trustProxy: boolean | string[];
+	/**
+	 * Hostnames this server answers to: the loopback names plus ALLOWED_HOSTS.
+	 * A request whose Host (or Origin, when present) names anything else is
+	 * refused. See `hosts.ts`.
+	 */
+	allowedHosts: string[];
 }
 
 /**
@@ -99,5 +106,8 @@ export function loadConfig(): Config {
 		maxTotalBytes: intFromEnv("MAX_TOTAL_BYTES", 1024 * 1024 * 1024),
 		maxEntries: intFromEnv("MAX_ENTRIES", 10_000),
 		trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+		// Fail closed: unset means loopback names only, so a deployment behind a
+		// proxy must name its public hostname.
+		allowedHosts: parseAllowedHosts(process.env.ALLOWED_HOSTS),
 	};
 }

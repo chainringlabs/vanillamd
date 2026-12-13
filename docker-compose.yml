@@ -12,6 +12,9 @@ services:
       DATA_DIR: /data
       PORT: "8080"
       LOG_LEVEL: info
+      # Set to the public hostname when a proxy fronts the app; unset means the
+      # server answers only to localhost, 127.0.0.1 and [::1].
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
     volumes:
       - ./data:/data
     security_opt:
