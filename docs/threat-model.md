@@ -1,7 +1,9 @@
 # Threat model: vanillamd
+
 <!-- threat-model-format: 1 -->
 
 ## System
+
 vanillamd is a single-user note application. One Fastify process serves a JSON API under `/api` and the built
 React and Milkdown client; notes are Markdown files in one directory (`DATA_DIR`) on a mapped volume. It ships as
 one container image published to GHCR, running as the non-root uid 65532 with a read-only root filesystem. The
@@ -9,6 +11,7 @@ application does no authentication: it is deployed bound to localhost behind Clo
 authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/` and `docs/` do not ship.
 
 ## Principals
+
 - P1 Network party: anyone who can send HTTP to the port without passing the proxy. Controls: every part of a
   request. Trusted for: nothing. In the intended deployment nobody is in this position (assumed).
 - P2 Cross-site page: a page on another origin open in the user's browser. Controls: cross-origin requests that
@@ -23,6 +26,7 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
 - P6 Operator: sets the environment variables, the volume and the proxy. Trusted for: everything.
 
 ## Assets
+
 - A1 Files outside `DATA_DIR` in the container or on the host: read, written, moved or deleted.
 - A2 The notes: their confidentiality, integrity and availability.
 - A3 The application's browser origin: script that runs there has the user's full access to the notes.
@@ -31,6 +35,7 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
 - A6 The client address in the logs, the only record of who sent a request.
 
 ## Wanted
+
 - W1 A read, write, move or delete outside `DATA_DIR`, through a path string, a symlink on the volume, or a race
   between a check and the filesystem call. Where: S2. Why: stated as the first security rule of the project.
 - W2 Script execution in the application's origin from a note body or an entry name, including link and image
@@ -49,6 +54,7 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
   (assumed priority).
 
 ## Not wanted
+
 - N1 The application has no authentication or authorization of its own.
   Reason: handled elsewhere, by the fronting proxy; the application must not add its own. Source: README
   "Security model", CLAUDE.md "Security rules".
@@ -64,6 +70,7 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
   Reason: trusted principal. Source: README "Security model", comments in `server/src/config.ts`.
 
 ## Validation
+
 - V1 A finding names the request (method, route, query or body), the principal that sends it, and the path from
   the handler in `server/src/routes.ts` to the filesystem call or the DOM sink.
 - V2 A finding under W1 shows the input string and why `normalizeLogicalPath`, `resolveWithin` and
@@ -75,7 +82,9 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
   `npm run lint && npm run typecheck && npm test && npm run build`.
 
 ## Surfaces
+
 ### S1 HTTP API and static serving
+
 - paths: `server/src/app.ts`, `server/src/routes.ts`, `server/src/index.ts`
 - reached by: P1, P2, P4
 - input: method, URL, the `path` query parameter, the JSON fields `path`, `content`, `from` and `to`, and headers
@@ -95,6 +104,7 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
 - sinks: calls into `NoteService`, static file serving and the `index.html` fallback, the request log
 
 ### S2 Path validation and file access
+
 - paths: `server/src/paths.ts`, `server/src/notes.ts`
 - reached by: P1, P2, P4 through S1; P3 through the content of the volume
 - input: logical path strings and note content from requests; names, types and symlinks of entries on the volume
@@ -119,6 +129,7 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
 - sinks: `readFile`, `writeFile`, `rename`, `link`, `unlink`, `mkdir`, `rm` (recursive for a folder)
 
 ### S3 Note rendering in the client
+
 - paths: `client/src/**`, `client/index.html`
 - reached by: P3 through note bodies and entry names; P4
 - input: Markdown text of a note, names of notes and folders, the JSON of API responses
@@ -131,6 +142,7 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
 - sinks: the editor's DOM (links, images, HTML nodes), the clipboard
 
 ### S4 Configuration
+
 - paths: `server/src/config.ts`
 - reached by: P6
 - input: environment variables
@@ -142,6 +154,7 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
 - sinks: the Fastify options and the `NoteService` limits
 
 ### S5 Build and release
+
 - paths: `Dockerfile`, `docker-compose.yml`, `.github/workflows/*.yml`, `.npmrc`, `renovate.json`,
   `package.json`, `package-lock.json`, `server/package.json`, `client/package.json`, `client/vite.config.ts`
 - reached by: P5
@@ -158,5 +171,6 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
 - sinks: the published image, the pipeline's secrets, the registry
 
 ## Global invariants
+
 - G1 No code outside `server/src/notes.ts` touches the data directory. Enforced: `server/src/notes.ts`
   `NoteService`.
