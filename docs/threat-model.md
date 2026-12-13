@@ -85,7 +85,7 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
 
 ### S1 HTTP API and static serving
 
-- paths: `server/src/app.ts`, `server/src/routes.ts`, `server/src/index.ts`
+- paths: `server/src/app.ts`, `server/src/routes.ts`, `server/src/index.ts`, `server/src/hosts.ts`
 - reached by: P1, P2, P4
 - input: method, URL, the `path` query parameter, the JSON fields `path`, `content`, `from` and `to`, and headers
   including `X-Forwarded-*` and `Content-Type`
@@ -101,6 +101,9 @@ authenticating proxy, single-tenant. Tests (`*.test.ts`), `.claude/`, `scripts/`
   - I5 Scripts load from the application's origin only, and objects from nowhere. Enforced: `server/src/app.ts`
     `buildApp` (helmet directives).
   - I6 A source map is never served. Enforced: `server/src/app.ts` `isSourceMapRequest`.
+  - I24 A request is refused before any other hook when its `Host` header, or its `Origin` header when it has one,
+    names a host outside the loopback names and `ALLOWED_HOSTS`. Enforced: `server/src/hosts.ts`
+    `isAllowedRequest`, `server/src/app.ts` `buildApp`.
 - sinks: calls into `NoteService`, static file serving and the `index.html` fallback, the request log
 
 ### S2 Path validation and file access

@@ -34,6 +34,8 @@ file-backed service:
   omitted from the tree.
 - Notes are written atomically (temp file + rename) so a crash can't corrupt one.
 - Security headers (CSP, etc.) via `@fastify/helmet`; request bodies are size-capped.
+- Requests are served only for the server's own hostnames: the loopback names
+  plus those in `ALLOWED_HOSTS`. Anything else gets HTTP 403.
 
 ## Quick start (Docker)
 
@@ -43,7 +45,11 @@ docker compose up --build
 ```
 
 The app listens on `127.0.0.1:8080` by default and stores notes in `./data`.
-Put Cloudflare Zero Trust (or your proxy) in front of it before exposing it.
+Put Cloudflare Zero Trust (or your proxy) in front of it before exposing it, and
+set `ALLOWED_HOSTS` to the hostname you open in the browser: without it the
+server answers only to `localhost`, `127.0.0.1` and `[::1]`. If your proxy
+rewrites the `Host` header to an upstream name (for example `vanillamd`), add
+that name too: the server checks the `Host` it receives.
 
 The runtime image is a hardened [Chainguard](https://www.chainguard.dev) Node
 base (Wolfi, no package manager) and runs as the non-root user **uid 65532**.
@@ -83,6 +89,7 @@ See [`env.example`](./env.example). All have working defaults.
 | `HOST`           | `0.0.0.0` | Bind address                                    |
 | `MAX_NOTE_BYTES` | `5242880` | Max size accepted for a single note write       |
 | `LOG_LEVEL`      | `info`    | Pino log level                                  |
+| `ALLOWED_HOSTS`  | _(empty)_ | Public hostnames the server answers to          |
 
 ## Architecture
 

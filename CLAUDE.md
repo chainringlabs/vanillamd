@@ -34,6 +34,8 @@ Run the full gate before pushing: `npm run lint && npm run typecheck && npm test
   single source of truth for what paths are allowed. Touches no filesystem.
 - `server/src/notes.ts` — `NoteService`: all file I/O, scoped to `DATA_DIR`,
   with symlink-escape defense and atomic writes.
+- `server/src/hosts.ts` — the hostname allowlist (`ALLOWED_HOSTS` plus loopback)
+  and the `Host`/`Origin` check that `app.ts` runs on every request.
 - `server/src/routes.ts` — thin `/api` handlers; validation lives in NoteService.
 - `server/src/app.ts` — Fastify wiring: helmet, error mapping, static SPA + fallback.
 - `client/src/App.tsx` — orchestrates tree state, selection, autosave.
@@ -63,10 +65,13 @@ Run the full gate before pushing: `npm run lint && npm run typecheck && npm test
 - Do not follow symlinks out of `DATA_DIR`; keep them out of the tree.
 - The app must not add its own auth/SSO — Cloudflare Zero Trust fronts it.
 - Keep writes atomic (temp + rename).
+- Serve a request only when its `Host` (and `Origin`, when present) is in the
+  allowlist (`server/src/hosts.ts`). The check runs before every other hook; do
+  not exempt a route from it or default it open.
 
 ## Environment Variables
 
-`DATA_DIR`, `PORT`, `HOST`, `MAX_NOTE_BYTES`, `LOG_LEVEL`. See `env.example`.
+`DATA_DIR`, `PORT`, `HOST`, `MAX_NOTE_BYTES`, `LOG_LEVEL`, `ALLOWED_HOSTS`. See `env.example`.
 Copy it to `.env` for local dev (`.env` is gitignored; never commit it).
 
 ## Dependency notes
