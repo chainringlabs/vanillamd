@@ -77,8 +77,44 @@ export function isAllowedRequest(
 	if (hostname === null || !allowed.has(hostname)) return false;
 	if (origin === undefined) return true;
 	try {
-		return allowed.has(new URL(origin).hostname);
+		// A browser sends the serialized origin and nothing else: scheme, host
+		// and port. Anything that does not round-trip is not an Origin value.
+		const url = new URL(origin);
+		return url.origin === origin && allowed.has(url.hostname);
 	} catch {
 		return false;
+	}
+}
+
+/** Milliseconds between two warnings about refused requests. */
+export const REFUSAL_LOG_INTERVAL_MS = 60_000;
+
+/**
+ * Decides when a refused request is worth a log line. Refusals are cheap for
+ * a sender to produce and happen before the rate limiter, so logging each one
+ * would let any client write the log at will. One warning per interval, with
+ * the number of refusals it stands for, still tells an operator that
+ * ALLOWED_HOSTS is missing an entry.
+ */
+export class RefusalLog {
+	private lastWarned = Number.NEGATIVE_INFINITY;
+	private suppressed = 0;
+
+	constructor(private readonly intervalMs = REFUSAL_LOG_INTERVAL_MS) {}
+
+	/**
+	 * Record one refusal at time `now`. Returns the number of refusals to
+	 * report (this one plus those suppressed since the last warning), or
+	 * `null` when this one should stay silent.
+	 */
+	record(now: number): number | null {
+		if (now - this.lastWarned < this.intervalMs) {
+			this.suppressed++;
+			return null;
+		}
+		const count = this.suppressed + 1;
+		this.suppressed = 0;
+		this.lastWarned = now;
+		return count;
 	}
 }

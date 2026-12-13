@@ -47,7 +47,9 @@ docker compose up --build
 The app listens on `127.0.0.1:8080` by default and stores notes in `./data`.
 Put Cloudflare Zero Trust (or your proxy) in front of it before exposing it, and
 set `ALLOWED_HOSTS` to the hostname you open in the browser: without it the
-server answers only to `localhost`, `127.0.0.1` and `[::1]`.
+server answers only to `localhost`, `127.0.0.1` and `[::1]`. If your proxy
+rewrites the `Host` header to an upstream name (for example `vanillamd`), add
+that name too: the server checks the `Host` it receives.
 
 The runtime image is a hardened [Chainguard](https://www.chainguard.dev) Node
 base (Wolfi, no package manager) and runs as the non-root user **uid 65532**.

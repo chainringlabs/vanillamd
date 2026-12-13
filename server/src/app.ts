@@ -11,7 +11,7 @@ import Fastify, {
 	type FastifyRequest,
 } from "fastify";
 import type { Config } from "./config.js";
-import { isAllowedRequest } from "./hosts.js";
+import { isAllowedRequest, RefusalLog } from "./hosts.js";
 import { NoteService } from "./notes.js";
 import { registerRoutes } from "./routes.js";
 
@@ -34,15 +34,20 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
 
 	// Refuse a request that was not addressed to one of our own hostnames, or
 	// that a page on another host sent. Registered first, so nothing else —
-	// the rate limiter included — spends anything on such a request.
+	// the rate limiter included — spends anything on such a request. Because
+	// the limiter never counts them, the warning is throttled instead.
 	const allowedHosts = new Set(config.allowedHosts);
+	const refusals = new RefusalLog();
 	app.addHook("onRequest", async (request, reply) => {
 		const { host, origin } = request.headers;
 		if (isAllowedRequest(host, origin, allowedHosts)) return;
-		request.log.warn(
-			{ host, origin },
-			"request refused: host or origin is not in ALLOWED_HOSTS",
-		);
+		const count = refusals.record(Date.now());
+		if (count !== null) {
+			request.log.warn(
+				{ host, origin, refused: count },
+				"request refused: host or origin is not in ALLOWED_HOSTS",
+			);
+		}
 		await reply.code(403).send({ error: "Forbidden" });
 	});
 

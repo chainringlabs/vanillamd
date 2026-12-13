@@ -4,6 +4,7 @@ import {
 	isAllowedRequest,
 	LOOPBACK_HOSTS,
 	parseAllowedHosts,
+	RefusalLog,
 } from "./hosts.js";
 
 describe("hostnameOf", () => {
@@ -95,5 +96,28 @@ describe("isAllowedRequest", () => {
 			isAllowedRequest("localhost:8080", "https://attacker.example", allowed),
 		).toBe(false);
 		expect(isAllowedRequest("localhost:8080", "null", allowed)).toBe(false);
+	});
+
+	it("accepts only a serialized origin as the Origin", () => {
+		for (const origin of [
+			"https://localhost/some-path",
+			"https://localhost/",
+			"https://user@localhost",
+			"HTTPS://LOCALHOST",
+		]) {
+			expect(isAllowedRequest("localhost:8080", origin, allowed)).toBe(false);
+		}
+	});
+});
+
+describe("RefusalLog", () => {
+	it("reports the first refusal, then one per interval with the count", () => {
+		const log = new RefusalLog(1000);
+		expect(log.record(0)).toBe(1);
+		expect(log.record(10)).toBeNull();
+		expect(log.record(999)).toBeNull();
+		expect(log.record(1000)).toBe(3);
+		expect(log.record(1500)).toBeNull();
+		expect(log.record(2000)).toBe(2);
 	});
 });
