@@ -66,6 +66,10 @@ bind mounts on Linux.)
 
 ## Local development
 
+`mise.toml` pins the Node version. With [mise](https://mise.jdx.dev) activated in
+your shell, `mise install` installs it; otherwise use any Node that satisfies
+`engines` in `package.json`.
+
 ```bash
 npm install
 npm run dev      # server on :8080, Vite dev server on :5173 (proxies /api)
