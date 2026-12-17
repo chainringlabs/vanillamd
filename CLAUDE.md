@@ -76,6 +76,10 @@ Copy it to `.env` for local dev (`.env` is gitignored; never commit it).
 
 ## Dependency notes
 
+- `mise.toml` pins the exact Node version for local shells and for `ci.yml`;
+  `mise.lock` holds its checksums. After changing the version, run
+  `mise lock --platform linux-x64,macos-arm64` and commit both. Keep the major in
+  step with the Node images in the `Dockerfile`.
 - Every root `overrides` entry must be a `$name` reference to a root dependency
   (`katex` → `$katex` in `dependencies`, `postcss` → `$postcss` and `dompurify` →
   `$dompurify` in `devDependencies`), never a plain range. npm resolves `$name`

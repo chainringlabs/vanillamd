@@ -1,0 +1,8 @@
+# Tool versions for this repository, used by local shells (mise) and by CI
+# (actions/setup-node reads this file). Exact versions only; Renovate updates
+# them. Keep the major in step with the Node images in the Dockerfile.
+[tools]
+node = "26.15.0"
+
+[settings]
+lockfile = true
