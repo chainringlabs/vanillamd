@@ -67,8 +67,7 @@ bind mounts on Linux.)
 ## Local development
 
 `mise.toml` pins the Node version. With [mise](https://mise.jdx.dev) activated in
-your shell, `mise install` installs it; otherwise use any Node that satisfies
-`engines` in `package.json`.
+your shell, `mise install` installs it; otherwise install that version yourself.
 
 ```bash
 npm install
