@@ -6,7 +6,7 @@
 
 # ---- Build stage: Chainguard node "dev" variant (npm + shell), paired to the
 # runtime image so the Node major matches (avoids native-ABI skew). ----
-FROM ghcr.io/chainringlabs/base/node-dev:aged@sha256:b5d7ab5f329765af5b03cd061d8f8c07d01758f9f137742fe8b282fdb39eec2b AS build
+FROM ghcr.io/chainringlabs/base/node-dev:aged@sha256:97c3a3490ab34d57abaf363f0aaf493b32bab13e297fa8365832075a2e9402f6 AS build
 USER root
 WORKDIR /app
 
